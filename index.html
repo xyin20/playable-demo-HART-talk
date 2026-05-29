@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>HART · Mutual Adaptation Demo</title>
+<style>
+  :root {
+    --maroon: #5C0A2A;
+    --maroon-lite: #8C1D40;
+    --gold: #D4A12A;
+    --cream: #FAF6F0;
+    --ink: #1A1A1A;
+    --ink2: #3D3D3D;
+    --mute: #8A7E6E;
+    --rule: #E5DDD0;
+    --teal: #1F6F7A;
+    --red: #B23A48;
+    --green: #3F8E5A;
+    --slate: #2E3A47;
+    --human: #5C0A2A;
+    --robot: #D4A12A;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--cream);
+  }
+  .wrap {
+    max-width: 1400px; margin: 0 auto; padding: 24px 32px 40px;
+  }
+  header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    border-bottom: 1px solid var(--rule); padding-bottom: 14px; margin-bottom: 20px;
+  }
+  .kicker {
+    color: var(--gold); font-size: 11px; font-weight: 700;
+    letter-spacing: 4px; text-transform: uppercase;
+  }
+  h1 {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-weight: 700; color: var(--maroon);
+    font-size: 26px; margin: 4px 0 0;
+  }
+  .topright {
+    font-size: 12px; color: var(--mute);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 24px;
+  }
+  @media (max-width: 1000px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  /* Controls */
+  .controls {
+    background: white; border: 1px solid var(--rule);
+    border-radius: 6px; padding: 18px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .controls h2 {
+    font-family: Georgia, serif; font-size: 16px; margin: 0 0 4px;
+    color: var(--maroon); border-bottom: 2px solid var(--gold);
+    padding-bottom: 6px;
+  }
+  .ctl {
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .ctl label {
+    font-size: 13px; font-weight: 600; color: var(--ink);
+    display: flex; justify-content: space-between;
+  }
+  .ctl .val { color: var(--maroon); font-family: 'Consolas', monospace; }
+  .ctl input[type=range] { width: 100%; accent-color: var(--maroon); }
+  .ctl .help {
+    font-size: 11px; color: var(--mute); line-height: 1.35;
+  }
+  .btnRow {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  button {
+    border: 0; cursor: pointer; padding: 8px 12px;
+    border-radius: 4px; font-size: 12px; font-weight: 600;
+    letter-spacing: 1px; text-transform: uppercase;
+    transition: opacity 0.15s, transform 0.05s;
+  }
+  button:active { transform: translateY(1px); }
+  .btn-primary { background: var(--maroon); color: white; }
+  .btn-primary:hover { background: var(--maroon-lite); }
+  .btn-secondary { background: var(--gold); color: var(--maroon); }
+  .btn-secondary:hover { opacity: 0.85; }
+  .btn-ghost { background: white; color: var(--ink2); border: 1px solid var(--rule); }
+  .btn-ghost:hover { background: var(--cream); }
+
+  /* Main panel */
+  .stage {
+    background: white; border: 1px solid var(--rule);
+    border-radius: 6px; padding: 18px;
+  }
+  .stage h2 {
+    font-family: Georgia, serif; font-size: 16px; margin: 0 0 12px;
+    color: var(--maroon);
+  }
+
+  .agents {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    margin-bottom: 14px;
+  }
+  .agent {
+    border: 1px solid var(--rule); border-radius: 6px;
+    padding: 12px 14px; background: var(--cream);
+    position: relative; overflow: hidden;
+  }
+  .agent .stripe {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  }
+  .agent.human .stripe { background: var(--human); }
+  .agent.robot .stripe { background: var(--robot); }
+  .agent h3 {
+    font-family: Georgia, serif; font-size: 14px;
+    color: var(--maroon); margin: 0 0 6px;
+    letter-spacing: 2px; text-transform: uppercase;
+  }
+  .agent .stateline {
+    font-family: 'Consolas', monospace; font-size: 12px;
+    color: var(--ink2); white-space: nowrap;
+    overflow-x: auto;
+  }
+  .pooled {
+    display: inline-block; margin-top: 6px;
+    padding: 2px 8px; border-radius: 3px;
+    font-size: 11px; font-weight: 700; color: white;
+    letter-spacing: 1px; text-transform: uppercase;
+  }
+  .pooled.low  { background: #5B7A99; }
+  .pooled.mid  { background: var(--gold); color: var(--maroon); }
+  .pooled.high { background: var(--red); }
+
+  /* Sparkline area */
+  .chart-wrap {
+    border: 1px solid var(--rule); border-radius: 6px;
+    background: white; padding: 8px 10px 4px;
+  }
+  .chart-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 3px;
+    text-transform: uppercase; color: var(--gold);
+    margin: 0 0 4px;
+  }
+  .legend {
+    display: flex; gap: 16px; font-size: 11px;
+    color: var(--ink2); margin: 6px 0 0;
+  }
+  .legend span::before {
+    content: ""; display: inline-block; width: 10px; height: 10px;
+    margin-right: 5px; vertical-align: middle; border-radius: 2px;
+  }
+  .legend .ami::before { background: var(--maroon); }
+  .legend .h_h::before { background: var(--teal); }
+  .legend .h_r::before { background: var(--gold); }
+
+  /* Readouts */
+  .readouts {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    margin-top: 12px;
+  }
+  .read {
+    background: var(--cream); border: 1px solid var(--rule);
+    border-radius: 6px; padding: 8px 10px;
+  }
+  .read .label {
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--mute); font-weight: 700;
+  }
+  .read .num {
+    font-family: Georgia, serif; font-size: 22px; font-weight: 700;
+    color: var(--maroon);
+  }
+  .read .unit { font-size: 11px; color: var(--mute); }
+
+  footer.note {
+    margin-top: 16px; padding-top: 12px;
+    border-top: 1px solid var(--rule);
+    font-size: 12px; color: var(--mute);
+    font-style: italic; line-height: 1.5;
+  }
+  footer.note strong { color: var(--maroon); font-style: normal; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="kicker">HART TG · LIVE DEMO</div>
+      <h1>Mutual adaptation between a human and a robot</h1>
+    </div>
+    <div class="topright">Pooled, sliding-window AMI · same op-tempo pipeline · N = 2</div>
+  </header>
+
+  <div class="grid">
+
+    <!-- ============ CONTROLS ============ -->
+    <div class="controls">
+      <h2>Controls</h2>
+
+      <div class="ctl">
+        <label>Human → Robot coupling <span class="val" id="vHR">0.60</span></label>
+        <input id="cHR" type="range" min="0" max="1" step="0.01" value="0.6" />
+        <div class="help">How strongly the human adapts to the robot.</div>
+      </div>
+
+      <div class="ctl">
+        <label>Robot → Human coupling <span class="val" id="vRH">0.60</span></label>
+        <input id="cRH" type="range" min="0" max="1" step="0.01" value="0.6" />
+        <div class="help">How strongly the robot adapts to the human.</div>
+      </div>
+
+      <div class="ctl">
+        <label>Noise level <span class="val" id="vN">0.20</span></label>
+        <input id="cN" type="range" min="0" max="1" step="0.01" value="0.2" />
+        <div class="help">Independent perturbation each step.</div>
+      </div>
+
+      <div style="border-top: 1px solid var(--rule); margin: 4px 0; padding-top: 12px;">
+        <div class="btnRow">
+          <button class="btn-primary" id="btnPause">Pause</button>
+          <button class="btn-ghost" id="btnReset">Reset</button>
+        </div>
+        <div class="btnRow" style="margin-top: 10px;">
+          <button class="btn-secondary" id="btnDisengage">Human disengages</button>
+        </div>
+        <div class="help" style="margin-top: 6px;">
+          "Disengage" forces the human's coupling to zero — watch AMI collapse even with the robot still trying.
+        </div>
+      </div>
+
+      <div style="border-top: 1px solid var(--rule); margin: 4px 0; padding-top: 12px;">
+        <div style="font-size: 12px; font-weight: 600; color: var(--maroon); margin-bottom: 6px;">
+          Window
+        </div>
+        <div class="ctl">
+          <label>W (samples) <span class="val" id="vW">30</span></label>
+          <input id="cW" type="range" min="10" max="60" step="1" value="30" />
+          <div class="help">Same W = 30 used in the real op-tempo pipeline.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ STAGE ============ -->
+    <div class="stage">
+
+      <div class="agents">
+        <div class="agent human">
+          <div class="stripe"></div>
+          <h3>👤 Human  S_H(t)</h3>
+          <div class="stateline" id="humStateline">—</div>
+          <div class="pooled low" id="humPool">MOSTLY LOW</div>
+        </div>
+        <div class="agent robot">
+          <div class="stripe"></div>
+          <h3>🤖 Robot  S_R(t)</h3>
+          <div class="stateline" id="robStateline">—</div>
+          <div class="pooled low" id="robPool">MOSTLY LOW</div>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <div class="chart-title">Mutual AMI (S_H ; S_R) · 30-sample window</div>
+        <canvas id="amiCanvas" width="1080" height="200"></canvas>
+        <div class="legend">
+          <span class="ami">AMI(S_H ; S_R)</span>
+          <span class="h_h">H(S_H)</span>
+          <span class="h_r">H(S_R)</span>
+        </div>
+      </div>
+
+      <div class="readouts">
+        <div class="read">
+          <div class="label">AMI now</div>
+          <div class="num" id="rAMI">0.00</div>
+          <div class="unit">bits</div>
+        </div>
+        <div class="read">
+          <div class="label">H(S_H)</div>
+          <div class="num" id="rHH">0.00</div>
+          <div class="unit">bits</div>
+        </div>
+        <div class="read">
+          <div class="label">H(S_R)</div>
+          <div class="num" id="rHR">0.00</div>
+          <div class="unit">bits</div>
+        </div>
+        <div class="read">
+          <div class="label">log₂(W) ceiling</div>
+          <div class="num" id="rCeil">4.91</div>
+          <div class="unit">unreachable</div>
+        </div>
+      </div>
+
+      <footer class="note">
+        <strong>What you're seeing:</strong> two synthetic agents each emit a stream of pooled symbols at 1 Hz.
+        On each step both agents pick a new state, biased by the partner's last state in proportion to the coupling sliders.
+        We bin each stream into the same 3 pooled categories (mostly-low / mixed / mostly-high) and compute Shannon entropy
+        and mutual information inside a sliding window of W samples — the same procedure as the team pipeline, just with N = 2.
+        Try setting one coupling to zero: AMI collapses toward zero even while individual entropies stay healthy.
+      </footer>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ---------- model ----------
+  // Each agent emits a state in {0, 1, 2} = mostly_low / mixed / mostly_high
+  // Transition is biased toward partner's previous state by coupling strength.
+
+  const N_STATES = 3;
+  const SAMPLE_MS = 200;  // 5 Hz update for visible motion (still treats W as samples)
+
+  let cHR = 0.6, cRH = 0.6, noise = 0.20;
+  let W = 30;
+  let paused = false;
+  let humanDisengaged = false;
+
+  // ring buffers
+  let bufH = [], bufR = [], amiSeries = [], hhSeries = [], hrSeries = [];
+  let humanPrev = 0, robotPrev = 0;
+
+  // ---------- DOM ----------
+  const $ = id => document.getElementById(id);
+  const elVHR = $('vHR'), elVRH = $('vRH'), elVN = $('vN'), elVW = $('vW');
+  const cvs = $('amiCanvas');
+  const ctx = cvs.getContext('2d');
+  const humLine = $('humStateline'), robLine = $('robStateline');
+  const humPool = $('humPool'), robPool = $('robPool');
+  const rAMI = $('rAMI'), rHH = $('rHH'), rHR = $('rHR'), rCeil = $('rCeil');
+  const btnPause = $('btnPause'), btnReset = $('btnReset'), btnDis = $('btnDisengage');
+
+  // ---------- listeners ----------
+  $('cHR').addEventListener('input', e => { cHR = +e.target.value; elVHR.textContent = cHR.toFixed(2); });
+  $('cRH').addEventListener('input', e => { cRH = +e.target.value; elVRH.textContent = cRH.toFixed(2); });
+  $('cN').addEventListener('input', e => { noise = +e.target.value; elVN.textContent = noise.toFixed(2); });
+  $('cW').addEventListener('input', e => {
+    W = +e.target.value; elVW.textContent = W;
+    rCeil.textContent = Math.log2(W).toFixed(2);
+  });
+  btnPause.addEventListener('click', () => {
+    paused = !paused;
+    btnPause.textContent = paused ? 'Resume' : 'Pause';
+  });
+  btnReset.addEventListener('click', () => {
+    bufH = []; bufR = []; amiSeries = []; hhSeries = []; hrSeries = [];
+    humanDisengaged = false; btnDis.textContent = 'Human disengages';
+  });
+  btnDis.addEventListener('click', () => {
+    humanDisengaged = !humanDisengaged;
+    btnDis.textContent = humanDisengaged ? 'Human re-engages' : 'Human disengages';
+  });
+
+  // ---------- step ----------
+  function nextState(prevSelf, prevPartner, coupling) {
+    // probability of moving toward partner's previous state
+    if (Math.random() < noise) {
+      return Math.floor(Math.random() * N_STATES);
+    }
+    if (Math.random() < coupling) {
+      // bias toward partner
+      const delta = Math.sign(prevPartner - prevSelf);
+      const target = Math.max(0, Math.min(N_STATES - 1, prevSelf + delta));
+      // sometimes go all the way to partner
+      if (Math.random() < 0.5) return prevPartner;
+      return target;
+    }
+    // independent random walk
+    const step = (Math.random() < 0.5) ? -1 : 1;
+    return Math.max(0, Math.min(N_STATES - 1, prevSelf + step));
+  }
+
+  function step() {
+    const effHR = humanDisengaged ? 0 : cHR;
+    const h = nextState(humanPrev, robotPrev, effHR);
+    const r = nextState(robotPrev, humanPrev, cRH);
+    humanPrev = h; robotPrev = r;
+    bufH.push(h); bufR.push(r);
+    // keep buffer comfortably larger than W for visualization
+    const keep = Math.max(W, 300);
+    if (bufH.length > keep) { bufH.shift(); bufR.shift(); }
+  }
+
+  // ---------- info theory ----------
+  function entropy(arr) {
+    if (arr.length === 0) return 0;
+    const counts = {};
+    for (const v of arr) counts[v] = (counts[v] || 0) + 1;
+    const n = arr.length; let H = 0;
+    for (const k in counts) {
+      const p = counts[k] / n;
+      if (p > 0) H -= p * Math.log2(p);
+    }
+    return H;
+  }
+
+  function mutualInfo(arrX, arrY) {
+    if (arrX.length === 0) return 0;
+    const n = arrX.length;
+    const cX = {}, cY = {}, cXY = {};
+    for (let i = 0; i < n; i++) {
+      const x = arrX[i], y = arrY[i], xy = x + ':' + y;
+      cX[x] = (cX[x] || 0) + 1;
+      cY[y] = (cY[y] || 0) + 1;
+      cXY[xy] = (cXY[xy] || 0) + 1;
+    }
+    let mi = 0;
+    for (const xy in cXY) {
+      const [x, y] = xy.split(':');
+      const pxy = cXY[xy] / n;
+      const px = cX[x] / n, py = cY[y] / n;
+      mi += pxy * Math.log2(pxy / (px * py));
+    }
+    return Math.max(0, mi);
+  }
+
+  function updateMeasures() {
+    if (bufH.length < W) {
+      rAMI.textContent = '—'; rHH.textContent = '—'; rHR.textContent = '—';
+      return;
+    }
+    const wH = bufH.slice(-W), wR = bufR.slice(-W);
+    const hh = entropy(wH), hr = entropy(wR);
+    const ami = mutualInfo(wH, wR);
+    amiSeries.push(ami); hhSeries.push(hh); hrSeries.push(hr);
+    const maxLen = 240;
+    if (amiSeries.length > maxLen) { amiSeries.shift(); hhSeries.shift(); hrSeries.shift(); }
+    rAMI.textContent = ami.toFixed(2);
+    rHH.textContent = hh.toFixed(2);
+    rHR.textContent = hr.toFixed(2);
+  }
+
+  // ---------- rendering ----------
+  function poolLabel(v) {
+    if (v === 0) return { txt: 'MOSTLY LOW', cls: 'low' };
+    if (v === 1) return { txt: 'MIXED', cls: 'mid' };
+    return { txt: 'MOSTLY HIGH', cls: 'high' };
+  }
+  function renderAgents() {
+    const recentH = bufH.slice(-Math.min(30, bufH.length));
+    const recentR = bufR.slice(-Math.min(30, bufR.length));
+    const fmt = arr => arr.map(v => v === 0 ? '·' : (v === 1 ? '○' : '●')).join(' ');
+    humLine.textContent = fmt(recentH) || '—';
+    robLine.textContent = fmt(recentR) || '—';
+    if (bufH.length > 0) {
+      const lh = poolLabel(bufH[bufH.length - 1]);
+      humPool.textContent = lh.txt;
+      humPool.className = 'pooled ' + lh.cls;
+      const lr = poolLabel(bufR[bufR.length - 1]);
+      robPool.textContent = lr.txt;
+      robPool.className = 'pooled ' + lr.cls;
+    }
+  }
+
+  function renderChart() {
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0, 0, w, h);
+    // background grid
+    ctx.strokeStyle = '#EAEAEA'; ctx.lineWidth = 1;
+    for (let i = 1; i < 5; i++) {
+      const y = (h * i) / 5;
+      ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(w - 8, y); ctx.stroke();
+    }
+    // axis labels
+    ctx.fillStyle = '#999'; ctx.font = '10px Consolas';
+    ctx.textAlign = 'right';
+    // AMI ceiling for two 3-state vars in window of W ≈ log2(min(unique_x, unique_y, W)). max at log2(3) ≈ 1.585.
+    const yMax = 1.6;
+    for (let i = 0; i <= 4; i++) {
+      const val = (yMax * (4 - i)) / 4;
+      const y = (h * i) / 5 + 3;
+      ctx.fillText(val.toFixed(1), 36, y + 4);
+    }
+
+    function plot(series, color, lw) {
+      if (series.length < 2) return;
+      ctx.strokeStyle = color; ctx.lineWidth = lw;
+      ctx.beginPath();
+      const x0 = 40, x1 = w - 8;
+      const usable = x1 - x0;
+      for (let i = 0; i < series.length; i++) {
+        const x = x0 + (usable * i) / Math.max(1, series.length - 1);
+        const v = Math.min(yMax, series[i]);
+        const y = h - (h - 10) * (v / yMax) - 4;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    plot(hhSeries, '#1F6F7A', 1.5);
+    plot(hrSeries, '#D4A12A', 1.5);
+    plot(amiSeries, '#5C0A2A', 3);
+  }
+
+  // ---------- main loop ----------
+  let lastStep = 0;
+  function loop(t) {
+    if (!paused) {
+      if (t - lastStep >= SAMPLE_MS) {
+        lastStep = t;
+        step();
+        updateMeasures();
+      }
+    }
+    renderAgents();
+    renderChart();
+    requestAnimationFrame(loop);
+  }
+
+  // init labels
+  elVHR.textContent = cHR.toFixed(2);
+  elVRH.textContent = cRH.toFixed(2);
+  elVN.textContent = noise.toFixed(2);
+  elVW.textContent = W;
+  rCeil.textContent = Math.log2(W).toFixed(2);
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
